@@ -1,0 +1,15 @@
+# Copy this block into ~/.dbt/profiles.yml and fill in your own trial details.
+# Never commit real credentials.
+restatement_guard:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: <your-account-identifier>   # e.g. abc12345.us-east-1, from the trial welcome email
+      user: <your-username>
+      password: <your-password>
+      role: ACCOUNTADMIN                   # trial default; fine for a demo
+      warehouse: COMPUTE_WH                # created with every trial
+      database: RESTATEMENT_GUARD
+      schema: DEMO
+      threads: 4

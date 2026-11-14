@@ -5,3 +5,4 @@ logs/
 .superpowers/
 __pycache__/
 .pytest_cache/
+dbt_internal_packages/

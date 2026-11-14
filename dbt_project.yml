@@ -1,0 +1,32 @@
+name: restatement_guard
+version: "1.0.0"
+config-version: 2
+profile: restatement_guard
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests_dbt"]
+macro-paths: ["macros"]
+
+vars:
+  # Percent change a closed month may move between runs before the test fails.
+  restatement_tolerance_pct: 0.5
+  # The as-of month and the month before it are still open and may change.
+  open_months: 2
+  # Pinned so the demo gives the same result whenever it is run.
+  as_of_month: "2026-06-01"
+
+seeds:
+  restatement_guard:
+    appointments:
+      +column_types:
+        price_usd: number(10,2)
+
+models:
+  restatement_guard:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
+    monitoring:
+      +materialized: incremental

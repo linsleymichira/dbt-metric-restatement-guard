@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: fct_provider_month
+    description: One row per provider per month. The metrics a customer would see.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [provider_id, month_start]
+    columns:
+      - name: provider_id
+        data_tests: [not_null]
+      - name: month_start
+        data_tests: [not_null]
+
+unit_tests:
+  - name: test_no_show_rate_math
+    description: Canceled visits leave the denominator; no-shows stay in it.
+    model: fct_provider_month
+    given:
+      - input: ref('stg_appointments')
+        rows:
+          - {provider_id: P01, month_start: "2026-01-01", status: completed, price_usd: 100}
+          - {provider_id: P01, month_start: "2026-01-01", status: completed, price_usd: 100}
+          - {provider_id: P01, month_start: "2026-01-01", status: completed, price_usd: 100}
+          - {provider_id: P01, month_start: "2026-01-01", status: completed, price_usd: 100}
+          - {provider_id: P01, month_start: "2026-01-01", status: completed, price_usd: 100}
+          - {provider_id: P01, month_start: "2026-01-01", status: completed, price_usd: 100}
+          - {provider_id: P01, month_start: "2026-01-01", status: no_show, price_usd: 100}
+          - {provider_id: P01, month_start: "2026-01-01", status: no_show, price_usd: 100}
+          - {provider_id: P01, month_start: "2026-01-01", status: canceled, price_usd: 100}
+          - {provider_id: P01, month_start: "2026-01-01", status: canceled, price_usd: 100}
+    expect:
+      rows:
+        - {provider_id: P01, month_start: "2026-01-01", appointments: 10, completed_visits: 6, no_shows: 2, no_show_rate: 0.25, revenue_usd: 600}
