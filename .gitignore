@@ -1,0 +1,7 @@
+target/
+dbt_packages/
+logs/
+.venv/
+.superpowers/
+__pycache__/
+.pytest_cache/
