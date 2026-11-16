@@ -1,0 +1,3 @@
+[sqlfluff]
+# Singular tests return failing rows with select *. dbt counts rows, not columns.
+exclude_rules = AM04

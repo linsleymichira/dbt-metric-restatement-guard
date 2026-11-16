@@ -1,0 +1,11 @@
+[sqlfluff]
+dialect = snowflake
+templater = jinja
+max_line_length = 120
+
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = True
+
+[sqlfluff:templater:jinja:context]
+# dbt sets this per run. The linter only needs a placeholder.
+invocation_id = demo

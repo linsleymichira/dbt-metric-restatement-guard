@@ -22,6 +22,14 @@ build() {
     "$DBT" build --exclude assert_no_restatements "$@" >"$LOG_DIR/build.log" 2>&1 \
         || { echo "build failed, see $LOG_DIR/build.log"; exit 2; }
     "$DBT" test --select assert_no_restatements --store-failures >"$LOG_DIR/guard.log" 2>&1
+    local code=$?
+    # dbt exits 0 when the selected test does not exist, so a missing guard
+    # would read as a pass. Stop unless the log shows the guard actually ran.
+    # Match a result line: the "does not match any enabled nodes" warning
+    # also names the test.
+    grep -Eq "(Passed|Failed) +test +([A-Za-z0-9_]+\.)?assert_no_restatements" "$LOG_DIR/guard.log" \
+        || { echo "guard did not run, see $LOG_DIR/guard.log"; exit 3; }
+    return "$code"
 }
 
 check() {
