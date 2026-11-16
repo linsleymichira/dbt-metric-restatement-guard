@@ -1,0 +1,4 @@
+{
+  // Prose is one line per paragraph. Editors soft-wrap.
+  "MD013": false
+}

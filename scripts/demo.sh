@@ -26,8 +26,11 @@ build() {
     # dbt exits 0 when the selected test does not exist, so a missing guard
     # would read as a pass. Stop unless the log shows the guard actually ran.
     # Match a result line: the "does not match any enabled nodes" warning
-    # also names the test.
-    grep -Eq "(Passed|Failed) +test +([A-Za-z0-9_]+\.)?assert_no_restatements" "$LOG_DIR/guard.log" \
+    # also names the test. Fusion prints "Passed test  schema.name",
+    # dbt Core prints "1 of 1 PASS name" or "1 of 1 FAIL 12 name".
+    local fusion="(Passed|Failed) +test +([A-Za-z0-9_]+\.)?assert_no_restatements"
+    local core="[0-9]+ of [0-9]+ (PASS|FAIL|ERROR)( [0-9]+)? +assert_no_restatements"
+    grep -Eq "$fusion|$core" "$LOG_DIR/guard.log" \
         || { echo "guard did not run, see $LOG_DIR/guard.log"; exit 3; }
     return "$code"
 }
