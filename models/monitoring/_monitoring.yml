@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: metric_history
+    description: Append-only. One row per run, provider, month and metric.
+  - name: metric_restatements
+    description: Closed-month values that changed between the two newest runs. Empty means nothing moved.
+
+unit_tests:
+  - name: test_restatement_rules
+    description: >
+      Flags a change past tolerance, a 0-to-nonzero change, and a row that vanished.
+      Ignores small noise, null-to-null, unchanged values, and open months.
+    model: metric_restatements
+    given:
+      - input: ref('metric_history')
+        rows:
+          # unchanged: not flagged
+          - {run_id: r1, run_at: "2026-11-14 08:00:00", provider_id: P01, month_start: "2026-01-01", metric_name: APPOINTMENTS, metric_value: 30}
+          - {run_id: r2, run_at: "2026-11-14 09:00:00", provider_id: P01, month_start: "2026-01-01", metric_name: APPOINTMENTS, metric_value: 30}
+          # 0 to nonzero: flagged
+          - {run_id: r1, run_at: "2026-11-14 08:00:00", provider_id: P01, month_start: "2026-01-01", metric_name: NO_SHOW_RATE, metric_value: 0}
+          - {run_id: r2, run_at: "2026-11-14 09:00:00", provider_id: P01, month_start: "2026-01-01", metric_name: NO_SHOW_RATE, metric_value: 0.1}
+          # +0.3 percent: under the 0.5 tolerance, not flagged
+          - {run_id: r1, run_at: "2026-11-14 08:00:00", provider_id: P02, month_start: "2026-01-01", metric_name: REVENUE_USD, metric_value: 1000}
+          - {run_id: r2, run_at: "2026-11-14 09:00:00", provider_id: P02, month_start: "2026-01-01", metric_name: REVENUE_USD, metric_value: 1003}
+          # -5 percent: flagged
+          - {run_id: r1, run_at: "2026-11-14 08:00:00", provider_id: P02, month_start: "2026-01-01", metric_name: APPOINTMENTS, metric_value: 40}
+          - {run_id: r2, run_at: "2026-11-14 09:00:00", provider_id: P02, month_start: "2026-01-01", metric_name: APPOINTMENTS, metric_value: 38}
+          # vanished from the latest run: flagged
+          - {run_id: r1, run_at: "2026-11-14 08:00:00", provider_id: P03, month_start: "2026-01-01", metric_name: APPOINTMENTS, metric_value: 20}
+          # null both times: not flagged
+          - {run_id: r1, run_at: "2026-11-14 08:00:00", provider_id: P04, month_start: "2026-01-01", metric_name: NO_SHOW_RATE, metric_value: null}
+          - {run_id: r2, run_at: "2026-11-14 09:00:00", provider_id: P04, month_start: "2026-01-01", metric_name: NO_SHOW_RATE, metric_value: null}
+          # open month (June 2026) moved -17 percent: not flagged
+          - {run_id: r1, run_at: "2026-11-14 08:00:00", provider_id: P01, month_start: "2026-06-01", metric_name: APPOINTMENTS, metric_value: 30}
+          - {run_id: r2, run_at: "2026-11-14 09:00:00", provider_id: P01, month_start: "2026-06-01", metric_name: APPOINTMENTS, metric_value: 25}
+    expect:
+      rows:
+        - {provider_id: P01, month_start: "2026-01-01", metric_name: NO_SHOW_RATE}
+        - {provider_id: P02, month_start: "2026-01-01", metric_name: APPOINTMENTS}
+        - {provider_id: P03, month_start: "2026-01-01", metric_name: APPOINTMENTS}
+
+  - name: test_single_run_flags_nothing
+    description: The very first run has nothing to compare against.
+    model: metric_restatements
+    given:
+      - input: ref('metric_history')
+        rows:
+          - {run_id: r1, run_at: "2026-11-14 08:00:00", provider_id: P01, month_start: "2026-01-01", metric_name: APPOINTMENTS, metric_value: 30}
+    expect:
+      rows: []
